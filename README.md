@@ -1,5 +1,7 @@
 # Haven
 
+[![Try the demo](media/try.svg)](https://bluezip231.github.io/Haven-Public/haven-demo.html)
+
 **A Discord assistant that can switch AI backends mid-conversation and ask before it acts.**
 
 I built Haven to do everyday work on my Windows computer from Discord. When Claude hits a usage limit, Codex can pick up the request and drive the same browser. When an action needs my approval, Haven shows me exactly what it plans to do.
