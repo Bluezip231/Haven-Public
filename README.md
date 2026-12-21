@@ -1,5 +1,7 @@
 # Haven
 
+[![Demo checks](https://github.com/Bluezip231/Haven-Public/actions/workflows/demo.yml/badge.svg?branch=main)](https://github.com/Bluezip231/Haven-Public/actions/workflows/demo.yml)
+
 [![Try the demo](media/try.svg)](https://bluezip231.github.io/Haven-Public/haven-demo.html)
 
 **A Discord assistant that can switch AI backends mid-conversation and ask before it acts.**
@@ -18,6 +20,31 @@ Press **Send request** and follow the tool calls in the activity trace. To run i
 - **Calendar approval** lets you name an event and see the sample calendar change only after you approve it.
 - **CRM matching** lets you resolve conflicting email addresses and rerun the comparison.
 - **Update rollback** lets you simulate a successful startup or a timeout and see which version stays online.
+
+## How a request moves through Haven
+
+```mermaid
+flowchart TD
+    user["Discord request"] --> router["Haven reads the request and recent context"]
+    router --> claude["Claude"]
+    claude -->|Usage limit| replay{"Did a tool already run?"}
+    replay -->|Yes or uncertain| verify["Check the earlier result before retrying"]
+    replay -->|No| codex["Codex with recent context"]
+    verify -->|Work remains| codex
+    verify -->|Already complete| result["Return the result to Discord"]
+    claude -->|Next step| action{"Does this action require approval?"}
+    codex --> action
+    action -->|Yes| review["Show the exact change"]
+    review -->|Decline| stop["Skip the change and report back"]
+    review -->|Approve| tools["Run the tool"]
+    action -->|No| tools
+    tools --> browser["Shared browser"]
+    tools --> records["Calendar or CRM"]
+    browser --> result
+    records --> result
+```
+
+The diagram describes the assistant. The [interactive demo](https://bluezip231.github.io/Haven-Public/haven-demo.html) runs a simulation in a single HTML file. Try turning off the usage limit, sending a request, then turning the limit back on and sending it again. The activity trace shows the second model returning to the same tab.
 
 ## What I built
 
@@ -42,3 +69,15 @@ Python, discord.py, Claude Agent SDK, Codex SDK, Playwright, SQLite, Starlette, 
 This repository contains the portfolio case study and offline demo. The full assistant and its source live in a private repository.
 
 If the demo gives you an idea for your own AI assistant, consider starring the repo.
+
+## Check the demo locally
+
+Use Python 3.12 in a virtual environment from the repository root.
+
+```sh
+python -m pip install -r tests/requirements.txt
+python -m playwright install chromium webkit
+python tests/demo.py
+```
+
+[The browser checks](tests/demo.py) exercise both model paths, declined and approved events, conflicting times, contact updates, startup failure and reset at 360 and 1280 pixels. They block outside requests and fail if the demo attempts an HTTP request. They test the simulation only.
